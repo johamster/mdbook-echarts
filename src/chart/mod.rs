@@ -48,7 +48,7 @@ impl Preprocessor for Chart {
 
         book.for_each_mut(|item: &mut BookItem| {
             if let BookItem::Chapter(ref mut chapter) = *item {
-                chapter.content = gen(chapter.content.as_str())
+                chapter.content = generate(chapter.content.as_str())
             }
         });
 
@@ -60,8 +60,7 @@ impl Preprocessor for Chart {
     }
 }
 
-
-pub fn gen(content: &str) -> String {
+pub fn generate(content: &str) -> String {
     let mut s = String::from(content);
 
     const TAG_START_1: &str = "```echarts";
@@ -70,7 +69,6 @@ pub fn gen(content: &str) -> String {
     let re = Regex::new(r"```echarts((.*\n)+?)?```").unwrap();
 
     for mat in re.find_iter(s.clone().as_str()) {
-
         let mat_str = mat.as_str();
         let empty_str_vec = vec![TAG_START_1, TAG_END_1];
         let buf = gen_html(mat_str, empty_str_vec);
@@ -101,10 +99,17 @@ fn gen_html(mat_str: &str, empty_str_vec: Vec<&str>) -> String {
     let v = String::from(format!("chart_{}", Uuid::new_v4()));
     let ids = v.split_at(14);
     let id = ids.0;
-    let div = format!("<div id=\"{}\" style=\"width: 600px;height:400px;\"></div>", id);
-    let echarts_src = format!("document.addEventListener('DOMContentLoaded', function() {{\nvar my{} = echarts.init(document.getElementById('{}'));\nvar option = {}\nmy{}.setOption(option);\n}})", id, id, mat_string.trim(), id);
-    let script = format!("<script>\n{};\n</script>", echarts_src);
-    let buf = format!("<div>\n{}\n{}\n</div>", div, script);
+    let div = format!("<div id=\"{id}\" style=\"width: 600px;height:400px;\"></div>",);
+    let echarts_src = format!(
+        "document.addEventListener('DOMContentLoaded', function() {{\n\
+            var my{id} = echarts.init(document.getElementById('{id}'));\n\
+            var option = {}\n\
+            my{id}.setOption(option);\n\
+        }})",
+        mat_string.trim()
+    );
+    let script = format!("<script>\n{echarts_src};\n</script>");
+    let buf = format!("<div>\n{div}\n{script}\n</div>");
     return buf;
 }
 
@@ -113,8 +118,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_chart_gen() {
-
+    fn test_chart_generate() {
         let content_raw = r###"
 ```chart
 {
@@ -318,16 +322,16 @@ c3.generate(
 </script>
 </div>
         "###;
-        let content_html = gen(content_raw);
-        println!("content_html: {}", content_html);
+        let content_html = generate(content_raw);
+        println!("content_html: {content_html}");
 
         let re = Regex::new(r"chart-.{36}").unwrap();
 
         let after_content_html = re.replace_all(content_html.as_str(), "chart-");
-        println!("after_content_html: {}", after_content_html);
+        println!("after_content_html: {after_content_html}");
 
         let after_content_html_target = re.replace_all(content_html_target, "chart-");
-        println!("after_content_html_target: {}", after_content_html_target);
+        println!("after_content_html_target: {after_content_html_target}");
 
         assert_eq!(after_content_html_target, after_content_html)
     }
